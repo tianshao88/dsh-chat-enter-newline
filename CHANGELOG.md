@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 0.2.1 -- 2026-12-31
+
+提升设置页中 Enter / Shift+Enter / Ctrl+Enter 选中动作的视觉辨识度。
+
+- 选中项增加品牌色边框、阴影和半粗文字。
+- 未选中项降低对比度，悬停和键盘焦点状态更清晰。
+- 遵循 `prefers-reduced-motion`，减少动态效果。
+
 ## 0.2.0 -- 2026-12-31
 
 适配 DeepSeek Harness `0.4.1-alpha.1`。

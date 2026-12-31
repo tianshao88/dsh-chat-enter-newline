@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-插件已适配 DeepSeek Harness `0.4.1-alpha.1`，当前源码版本为 `0.2.0`。安装声明使用 `engines.dsh`，Client 依赖通过 `dsh.client.inject` 固定；设置行选中态已增强可见性。
+插件已适配 DeepSeek Harness `0.4.1-alpha.1`，当前源码版本为 `0.2.1`。安装声明使用 `engines.dsh`，Client 依赖通过 `dsh.client.inject` 固定；设置行选中态已增强可见性。
 
 ## 最近完成
 

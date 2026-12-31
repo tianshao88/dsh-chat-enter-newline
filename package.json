@@ -1,6 +1,6 @@
 {
   "name": "dsh-chat-enter-newline",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "为 DeepSeek Harness 的输入框自定义 Enter / Shift+Enter / Ctrl(Cmd)+Enter 各自「发送消息」还是「换行」。零构建、无宿主 HTTP 面，默认与引擎原生行为逐字一致。",
   "keywords": [
     "deepseek-harness",
