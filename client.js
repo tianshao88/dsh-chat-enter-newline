@@ -225,12 +225,14 @@ window.__ModuleLoader__.load({
       '.dsh-cen-controls{display:flex;flex-direction:column;gap:8px;flex:none}',
       '.dsh-cen-line{display:flex;align-items:center;gap:12px;justify-content:flex-end}',
       '.dsh-cen-key{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px;white-space:nowrap}',
-      '.dsh-cen-seg{display:inline-flex;gap:2px;padding:2px;border-radius:18px;background:var(--dsw-alias-bg-layer-2)}',
-      '.dsh-cen-seg button{height:32px;padding:0 12px;border:none;border-radius:16px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;line-height:20px;cursor:pointer}',
-      '.dsh-cen-seg button:hover:not(:disabled){color:var(--dsw-alias-label-primary)}',
-      '.dsh-cen-seg button[aria-pressed="true"]{background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);box-shadow:0 0 0 .5px var(--dsw-alias-border-l1)}',
+      '.dsh-cen-seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--dsw-alias-border-l1);border-radius:18px;background:var(--dsw-alias-bg-layer-2)}',
+      '.dsh-cen-seg button{height:32px;padding:0 12px;border:1px solid transparent;border-radius:16px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;line-height:20px;cursor:pointer;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease,color .15s ease}',
+      '.dsh-cen-seg button:hover:not(:disabled){background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}',
+      '.dsh-cen-seg button[aria-pressed="true"]{background:var(--dsw-alias-bg-base);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary);font-weight:600;box-shadow:0 0 0 1px var(--dsw-alias-brand-primary),0 1px 2px var(--dsw-alias-border-l1)}',
+      '.dsh-cen-seg button[aria-pressed="false"]{opacity:.78}',
       '.dsh-cen-seg button:disabled{opacity:.6;cursor:default}',
       '.dsh-cen-seg button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
+      '@media (prefers-reduced-motion:reduce){.dsh-cen-seg button{transition:none}}',
     ].join('')
 
     /**
