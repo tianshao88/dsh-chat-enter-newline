@@ -32,9 +32,9 @@ The trade-off is scope: no interrupt key, no binding presets, no arbitrary custo
 | `Shift+Enter` | Line break | Send message |
 | `Ctrl/Cmd+Enter` | Send message | Line break |
 
-Nothing is rewritten while the preference equals the engine default, so installing changes no habit. `Ctrl+Shift+Enter` folds into the Shift gesture (the engine keymap matches Shift first).
+Nothing is rewritten while the preference equals the engine default, so installing changes no habit. The current engine reserves `Ctrl/Cmd+Shift+Enter` and `Ctrl+Meta+Enter`, so the plugin leaves both combinations untouched.
 
-It only acts inside the main composer (`[data-composer-input="true"]`). Queue editors and question cards are untouched. IME composition (`isComposing`, `keyCode 229`) and any `Alt` chord pass through; while the `/` or `@` menu is open, `Enter` belongs to the menu.
+It only acts inside the main composer (`[data-composer-input="true"]`). Queue editors and question cards are untouched. IME composition (`isComposing`, `keyCode 229`, or the editor composition marker), `Alt` / `AltGraph`, and the engine-reserved `Ctrl/Cmd+Shift` and `Ctrl+Meta` combinations pass through; while the `/` or `@` menu is open, `Enter` belongs to the menu.
 
 ## Where the preference lives
 
@@ -69,8 +69,9 @@ The desktop app runs the `desktop` profile; `dsh web` runs `web`. After installi
 |---|---|---|
 | `0.2.0-rc.2` | Windows desktop (Web GUI) | Tested: settings write, `Enter` newline, `Ctrl+Enter` send |
 | `0.2.1-rc.2` | Windows desktop (Web GUI) | Engine contract check 8/8, install and settings-row registration verified; key behaviour awaiting a human re-test |
+| `0.4.1-alpha.1` | macOS desktop (current runtime) | Engine contract check 8/8 and 32/32 logic assertions pass; install and human key-behaviour verification pending |
 
-Other versions are unverified. `peerDependencies` declares `@deepseek-ai/dsh: ^0.2.0-rc.2` (the range covers 0.2.x prereleases; 0.2.1-rc.2 passes the install check) — that is the compatibility check the engine actually enforces (`evaluatePluginCompatibility` only inspects `@deepseek-ai/dsh*` peers). A `dsh.compatibility.dshReleases` map is also present as community-store metadata; the engine ignores it.
+The current declaration is `engines.dsh: ^0.4.1-alpha.1`, with a matching `peerDependencies` range for package-manager compatibility. `dsh.compatibility.dshReleases` remains exact per-release community-store metadata; the engine does not read it.
 
 ## Engine contracts this plugin depends on
 
@@ -84,7 +85,7 @@ It verifies: the `data-composer-input` / `data-composer-card` / `data-trigger-me
 
 ```sh
 node --check index.js && node --check client.js
-node test.mjs              # 27 logic assertions
+node test.mjs              # 32 logic assertions
 node tools/asar.mjs check  # engine contract self-check
 ```
 

@@ -2,7 +2,7 @@
 //
 // client.js 是浏览器模块（window.__ModuleLoader__ + 工厂函数），不能直接 import。
 // 这里用一个假的 window 接住工厂，再用最小 require 桩调用它，取出 __test 面做断言。
-// 覆盖范围刻意只包括决策逻辑：手势识别、改写决策、输入法/Alt/菜单放行，以及修饰键写回。
+// 覆盖范围刻意只包括决策逻辑：手势识别、改写决策、输入法/AltGraph/保留组合放行，以及修饰键写回。
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -42,14 +42,16 @@ if (!T) throw new Error('client.js 没有导出 __test 面')
  * applyRewrite 必须在实例上定义一个自有属性去遮蔽它们。
  */
 class FakeKeyEvent {
-  constructor({ key = 'Enter', shiftKey = false, ctrlKey = false, metaKey = false, altKey = false, isComposing = false, keyCode = 13, defaultPrevented = false } = {}) {
-    this._values = { key, shiftKey, ctrlKey, metaKey, altKey, isComposing, keyCode, defaultPrevented }
+  constructor({ key = 'Enter', shiftKey = false, ctrlKey = false, metaKey = false, altKey = false, altGraph = false, isComposing = false, keyCode = 13, defaultPrevented = false, target = null } = {}) {
+    this._values = { key, shiftKey, ctrlKey, metaKey, altKey, altGraph, isComposing, keyCode, defaultPrevented, target }
   }
   get key() { return this._values.key }
   get shiftKey() { return this._values.shiftKey }
   get ctrlKey() { return this._values.ctrlKey }
   get metaKey() { return this._values.metaKey }
   get altKey() { return this._values.altKey }
+  get target() { return this._values.target }
+  getModifierState(name) { return name === 'AltGraph' ? this._values.altGraph : false }
   get isComposing() { return this._values.isComposing }
   get keyCode() { return this._values.keyCode }
   get defaultPrevented() { return this._values.defaultPrevented }
@@ -88,16 +90,20 @@ check('Shift+Enter 改发送', planRewrite(new FakeKeyEvent({ shiftKey: true }),
 // 4. Ctrl+Enter 改成换行 -> 必须先清 Ctrl+Meta，否则引擎的 Shift+Ctrl 分支会让按键完全失效。
 check('Ctrl+Enter 改换行', planRewrite(new FakeKeyEvent({ ctrlKey: true }), { ...ENGINE_DEFAULT, ctrlEnter: 'newline' }), { shiftKey: true, ctrlKey: false, metaKey: false })
 
-// 5. Ctrl+Shift+Enter 归入 Shift 手势，跟随 shiftEnter 的设置。
+// 5. 新版引擎保留 Ctrl/Cmd+Shift 与 Ctrl+Meta 组合，插件必须放行。
 check('Ctrl+Shift 跟随 Shift 默认', planRewrite(new FakeKeyEvent({ shiftKey: true, ctrlKey: true }), ENGINE_DEFAULT), null)
-check('Ctrl+Shift 跟随 Shift 改发送', planRewrite(new FakeKeyEvent({ shiftKey: true, ctrlKey: true }), { ...ENGINE_DEFAULT, shiftEnter: 'send' }), { shiftKey: false, ctrlKey: false, metaKey: false })
+check('Ctrl+Shift 改发送仍放行', planRewrite(new FakeKeyEvent({ shiftKey: true, ctrlKey: true }), { ...ENGINE_DEFAULT, shiftEnter: 'send' }), null)
+check('Ctrl+Meta 组合放行', planRewrite(new FakeKeyEvent({ ctrlKey: true, metaKey: true }), { ...ENGINE_DEFAULT, ctrlEnter: 'newline' }), null)
 
-// 6. 输入法：isComposing 与 keyCode 229 都要放行。
+// 6. 输入法：isComposing、keyCode 229 与编辑器组合状态都要放行。
 check('输入法 isComposing 放行', planRewrite(new FakeKeyEvent({ isComposing: true }), { ...ENGINE_DEFAULT, enter: 'newline' }), null)
 check('输入法 keyCode 229 放行', planRewrite(new FakeKeyEvent({ keyCode: 229 }), { ...ENGINE_DEFAULT, enter: 'newline' }), null)
+const composingTarget = { closest: (selector) => selector === T.COMPOSER_COMPOSING_SELECTOR ? {} : null }
+check('输入框组合状态放行', planRewrite(new FakeKeyEvent({ target: composingTarget }), { ...ENGINE_DEFAULT, enter: 'newline' }), null)
 
-// 7. Alt 组合属于引擎自己的加速手势，一律放行。
+// 7. Alt / AltGraph 组合属于引擎自己的加速手势，一律放行。
 check('Alt+Enter 放行', planRewrite(new FakeKeyEvent({ altKey: true }), { ...ENGINE_DEFAULT, enter: 'newline' }), null)
+check('AltGraph+Enter 放行', planRewrite(new FakeKeyEvent({ altGraph: true }), { ...ENGINE_DEFAULT, enter: 'newline' }), null)
 
 // 8. 非 Enter 键、已消费事件、畸形偏好都要放行。
 check('非 Enter 放行', planRewrite(new FakeKeyEvent({ key: 'a' }), { ...ENGINE_DEFAULT, enter: 'newline' }), null)
@@ -111,6 +117,8 @@ check('gestureOf Enter', gestureOf(new FakeKeyEvent()), 'enter')
 check('gestureOf Shift', gestureOf(new FakeKeyEvent({ shiftKey: true })), 'shiftEnter')
 check('gestureOf Cmd', gestureOf(new FakeKeyEvent({ metaKey: true })), 'ctrlEnter')
 check('gestureOf Alt 为 null', gestureOf(new FakeKeyEvent({ altKey: true })), null)
+check('gestureOf AltGraph 为 null', gestureOf(new FakeKeyEvent({ altGraph: true })), null)
+check('gestureOf Ctrl+Shift 为 null', gestureOf(new FakeKeyEvent({ ctrlKey: true, shiftKey: true })), null)
 
 // 10. 写回：原型 getter 可被实例属性遮蔽，且写回后能从事件上读回新值。
 const event = new FakeKeyEvent()

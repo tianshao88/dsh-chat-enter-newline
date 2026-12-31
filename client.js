@@ -25,6 +25,8 @@ window.__ModuleLoader__.load({
     const ENTRY_ID = 'chat-enter-newline'
     /** 引擎的输入框可编辑面。 */
     const COMPOSER_SELECTOR = '[data-composer-input="true"]'
+    /** 新版编辑器在输入法组合期间给输入框加上的状态属性。 */
+    const COMPOSER_COMPOSING_SELECTOR = '[data-composer-composing]'
     /** 拥有输入框与其 overlay 席位的卡片。 */
     const CARD_SELECTOR = '[data-composer-card]'
     /** '/' 与 '@' 菜单，展开期间渲染在卡片的 overlay 席位里。 */
@@ -49,19 +51,28 @@ window.__ModuleLoader__.load({
      * @returns 是否处于输入法组合。
      */
     function isComposing(event) {
-      return event.isComposing === true || event.keyCode === 229
+      if (event.isComposing === true || event.keyCode === 229) return true
+      const target = event.target
+      return target !== null
+        && target !== undefined
+        && typeof target.closest === 'function'
+        && target.closest(COMPOSER_COMPOSING_SELECTOR) !== null
     }
 
     /**
      * 事件代表三个可配置手势中的哪一个。
      * Alt 组合不是我们的：那是引擎自己的加速手势，原样放行。
-     * Shift 优先于 Ctrl，与引擎键位表一致（Ctrl+Shift+Enter 因此归入 Shift 手势）。
+     * 新版引擎保留 AltGraph、双修饰键和 Ctrl/Cmd+Shift 组合；其它情况下 Shift 优先于 Ctrl。
      * @param event - keydown 事件。
      * @returns 手势键，或 null 表示不是我们的。
      */
     function gestureOf(event) {
       if (event.key !== 'Enter') return null
-      if (event.altKey) return null
+      const altGraph = typeof event.getModifierState === 'function'
+        && event.getModifierState('AltGraph') === true
+      if (event.altKey || altGraph) return null
+      if (event.ctrlKey && event.metaKey) return null
+      if (event.shiftKey && (event.ctrlKey || event.metaKey)) return null
       if (event.shiftKey) return 'shiftEnter'
       if (event.ctrlKey || event.metaKey) return 'ctrlEnter'
       return 'enter'
@@ -389,7 +400,7 @@ window.__ModuleLoader__.load({
       inject,
       apply,
       // test.mjs 用；运行时不读取这些字段。
-      __test: { ACTIONS, ENGINE_DEFAULT, GESTURES, NS, ENTRY_ID, COMPOSER_SELECTOR, TRIGGER_MENU_SELECTOR, gestureOf, planRewrite, rewriteFor, applyRewrite, isComposing, createStore, projectForm, sameProjection },
+      __test: { ACTIONS, ENGINE_DEFAULT, GESTURES, NS, ENTRY_ID, COMPOSER_SELECTOR, COMPOSER_COMPOSING_SELECTOR, TRIGGER_MENU_SELECTOR, gestureOf, planRewrite, rewriteFor, applyRewrite, isComposing, createStore, projectForm, sameProjection },
     }
   },
 })

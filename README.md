@@ -32,9 +32,9 @@ DSH 把「发送消息」「换行」登记为**固定输入操作**（`register
 | `Shift+Enter` | 换行 | 发送消息 |
 | `Ctrl/Cmd+Enter` | 发送消息 | 换行 |
 
-偏好等于引擎默认时**不做任何改写**，所以装上去不改你的现有习惯。`Ctrl+Shift+Enter` 归入 Shift 手势（引擎键位表 Shift 优先）。
+偏好等于引擎默认时**不做任何改写**，所以装上去不改你的现有习惯。新版引擎保留 `Ctrl/Cmd+Shift+Enter` 与 `Ctrl+Meta+Enter`，插件不会改写这两类组合。
 
-只在主输入框（`[data-composer-input="true"]`）内生效。队列编辑框、提问卡片等其它输入不受影响。输入法组合（`isComposing`、`keyCode 229`）与 `Alt` 组合一律放行；`/`、`@` 菜单展开时 Enter 归菜单。
+只在主输入框（`[data-composer-input="true"]`）内生效。队列编辑框、提问卡片等其它输入不受影响。输入法组合（`isComposing`、`keyCode 229`、编辑器组合状态）、`Alt` / `AltGraph` 组合，以及 `Ctrl/Cmd+Shift`、`Ctrl+Meta` 保留组合一律放行；`/`、`@` 菜单展开时 Enter 归菜单。
 
 ## 偏好存在哪
 
@@ -65,7 +65,7 @@ DSH 把「发送消息」「换行」登记为**固定输入操作**（`register
 
 ## 依赖的引擎契约
 
-升级 DSH 后若出现「设置行不见了」或「按键不生效」，跑一次自检（需要本机装有 DSH，默认读 `D:\Tools\DeepSeek\resources\app.asar`，可用 `--archive=` 或 `$DSH_ASAR` 覆盖）：
+升级 DSH 后若出现「设置行不见了」或「按键不生效」，跑一次自检（需要本机装有 DSH；Windows 可直接使用默认路径，macOS 或其它位置用 `--archive=` 或 `$DSH_ASAR` 指向实际 `app.asar`）：
 
 ```sh
 node tools/asar.mjs check
@@ -74,7 +74,7 @@ node tools/asar.mjs check
 它逐条核对下表并打印关键引擎包版本：
 
 1. `[data-composer-input="true"]`、`[data-composer-card]`、`[data-trigger-menu]` 三个属性仍在（`dsh-client-ui-conversation` / `dsh-client-ui-input-trigger`）。
-2. Enter 命令仍按 `event.shiftKey` 分流换行/提交，且 `Ctrl`/`Meta` 走同一条提交路径。
+2. Enter 命令仍按 `event.shiftKey` 分流换行/提交，普通 `Ctrl`/`Meta` 走同一条提交路径；`AltGraph`、双修饰键与 `Ctrl/Cmd+Shift` 组合仍由引擎保留。
 3. `settings.general.item` 槽位与 `ctx.configForms.get(entryId)` / `whileServed()` 仍在（`dsh-client-ui-settings`）。
 4. `hooks` 隔舱仍转成 `use<Name>` 选择器钩子（`dsh-client-ui-renderer`）。
 5. 宿主侧 `@deepseek-ai/schemastery` 仍支持 `z.union([...]).default(...).volatile()`。
@@ -83,11 +83,11 @@ node tools/asar.mjs check
 
 ```sh
 node --check index.js && node --check client.js
-node test.mjs              # 逻辑单测（27 项）
+node test.mjs              # 逻辑单测（32 项）
 node tools/asar.mjs check  # 引擎契约自检
 ```
 
-`test.mjs` 用假的 `window.__ModuleLoader__` 接住工厂，覆盖手势识别、改写决策、输入法/Alt/已消费事件放行，以及修饰键写回。
+`test.mjs` 用假的 `window.__ModuleLoader__` 接住工厂，覆盖手势识别、改写决策、输入法/AltGraph/保留组合/已消费事件放行，以及修饰键写回。
 
 `tools/asar.mjs` 只读检查打包后的 `app.asar`（DSH 的实现代码全在里面，PowerShell 与 ripgrep 都读不进去）：`check` 逐条核对上面那些契约，另有 `list` / `grep` / `extract` / `versions`。
 
@@ -110,8 +110,9 @@ dsh plugin --profile <profile> remove dsh-chat-enter-newline
 |---|---|---|
 | `0.2.0-rc.2` | Windows 桌面端（Web GUI） | 已实测：设置行写入、`Enter` 换行、`Ctrl+Enter` 发送 |
 | `0.2.1-rc.2` | Windows 桌面端（Web GUI） | 契约自检 8/8 通过、安装与设置行注册正常；按键行为待真人复验 |
+| `0.4.1-alpha.1` | macOS 桌面端（当前运行版本） | 契约自检 8/8、逻辑单测 32/32 通过；安装与真人按键行为待复验 |
 
-其它版本未验证。`package.json` 用 `peerDependencies` 声明 `@deepseek-ai/dsh: ^0.2.0-rc.2`（该范围覆盖 0.2.x 的 rc，0.2.1-rc.2 已通过安装校验）：这是引擎**真正会拦**的兼容性声明（`evaluatePluginCompatibility` 只检查 `peerDependencies` 里的 `@deepseek-ai/dsh*`）；另外还有一份 `dsh.compatibility.dshReleases`，那是社区商店的上架元数据，引擎不校验。
+当前版本声明为 `engines.dsh: ^0.4.1-alpha.1`，并同步保留匹配的 `peerDependencies`；这是本次适配 DSH `0.4.1-alpha.1` 的安装兼容范围。`dsh.compatibility.dshReleases` 仅用于社区商店的逐版本元数据，引擎不读取。
 
 ## 已知限制
 

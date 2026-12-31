@@ -13,7 +13,7 @@ DSH 插件：让输入框的 `Enter` / `Shift+Enter` / `Ctrl(Cmd)+Enter` 各自�
 | `cordis.patch.yml` | 组合层，插入一条 Loader 条目 |
 | `test.mjs` | 纯逻辑单测，用假的 `window.__ModuleLoader__` 接住工厂 |
 | `tools/asar.mjs` | 只读检查打包后的 `app.asar`：`check` 一次核对下面全部引擎契约，另有 `list` / `grep` / `extract` / `versions` |
-| `package.json` | `exports["./client"]` 是客户端 bundle 的发现入口；`dsh.bundle.patch` 是组合层入口；`peerDependencies` 是引擎真正会拦的兼容性声明 |
+| `package.json` | `exports["./client"]` 是客户端 bundle 的发现入口；`dsh.bundle.patch` 是组合层入口；`engines.dsh` 是当前引擎的兼容性声明；`dsh.client.inject` 固定 Client 依赖图 |
 
 `package.json` 的 `files` 只收运行时与文档（`index.js`、`client.js`、`cordis.patch.yml`、`README.md`、`README.en.md`、`LICENSE`）：`test.mjs`、`tools/`、`AGENTS.md`、`CHANGELOG.md` 只在 Git 仓库里，不进 npm tarball。
 
@@ -30,22 +30,23 @@ DSH 插件：让输入框的 `Enter` / `Shift+Enter` / `Ctrl(Cmd)+Enter` 各自�
 5. **浏览器半边只 `require('react')`**：不引用任何引擎客户端包（官方 `practices.md` 禁止）。要控件的样式就从引擎包 `lib/**/*.css` 复制并改前缀，只保留 `--dsw-alias-*` 主题 token。
 6. **默认值必须等于引擎键位表**：`send` / `newline` / `send`。默认即零干预，这是「装上去不改用户习惯」的前提，也是 `test.mjs` 断言的核心性质。
 7. **只改写修饰键，不接管语义**：在 document 捕获阶段改写 `shiftKey` / `ctrlKey` / `metaKey`，不 `preventDefault`、不阻断传播、不重放合成事件（合成事件 `isTrusted: false`）。发送与换行的语义始终由引擎决定。
-8. **作用域收窄**：只在 `[data-composer-input="true"]` 内生效，且放行输入法组合、`Alt` 组合、`/` 与 `@` 菜单展开时的 Enter。
+8. **作用域收窄**：只在 `[data-composer-input="true"]` 内生效，且放行输入法组合、`Alt` / `AltGraph` 组合、`Ctrl/Cmd+Shift` 与 `Ctrl+Meta` 保留组合、`/` 与 `@` 菜单展开时的 Enter。
 
 ## 依赖的引擎契约
 
 **先跑 `node tools/asar.mjs check`**：它逐条核对下面八项并打印关键引擎包版本，全过即兼容。以下是给人看的对应关系，以及失败时该改什么：
 
 1. `[data-composer-input="true"]`、`[data-composer-card]`、`[data-trigger-menu]` 三个属性仍在（`dsh-client-ui-conversation` / `dsh-client-ui-input-trigger`）。
-2. Enter 命令仍以 `event.shiftKey` 分流换行/提交，`Ctrl`/`Meta` 走同一条提交路径。
+2. Enter 命令仍以 `event.shiftKey` 分流换行/提交，普通 `Ctrl`/`Meta` 走同一条提交路径；`AltGraph`、双修饰键与 `Ctrl/Cmd+Shift` 组合仍由引擎保留。
 3. `ctx.configForms.get(entryId)` 返回的表单仍有 `getSnapshot/subscribe/set`，且 `whileServed()` 仍在。
 4. `settings.general.item` 槽位仍在，`hooks` 隔舱仍转成 `use<Name>` 选择器钩子（`dsh-client-ui-renderer`）。
 5. 宿主侧 `@deepseek-ai/schemastery` 仍支持 `z.union([...]).default(...).volatile()`。
 
 ## 兼容性声明的两种机制
 
-- `peerDependencies["@deepseek-ai/dsh"]`：**引擎会拦**。`evaluatePluginCompatibility` 只检查 `peerDependencies` 里的 `@deepseek-ai/dsh` 与 `@deepseek-ai/dsh-*`，不满足时安装被拒（可用 profile 的 `compatibility.json` 精确豁免放行）。
-- `dsh.compatibility.dshReleases`：**引擎不读**，是社区商店上架检查用的逐版本精确映射。改动兼容范围时两处都要更新。
++ `engines.dsh`：**当前引擎的权威兼容性声明**。本插件以 `^0.4.1-alpha.1` 支持 DSH `0.4.1-alpha.1` 及后续兼容的 `0.4.x`；存在该字段时 DSH 不再用 DSH peer range 判定。
++ `peerDependencies["@deepseek-ai/dsh"]`：与 `engines.dsh` 保持对齐，供包管理器和旧版工具识别；不要把它当作当前 DSH 的唯一判定来源。
++ `dsh.compatibility.dshReleases`：**引擎不读**，是社区商店上架检查用的逐版本精确映射。改动兼容范围时三处都要同步。
 
 ## 验证入口
 
@@ -54,7 +55,7 @@ node --check index.js && node --check client.js && node test.mjs   # 逻辑
 node tools/asar.mjs check                                          # 引擎契约（升级 DSH 后必跑）
 ```
 
-`tools/asar.mjs` 默认读 `D:\Tools\DeepSeek\resources\app.asar`，可用 `--archive=` 或 `$DSH_ASAR` 覆盖；它只读，只有 `extract` 会写文件。
+`tools/asar.mjs` 默认路径仍兼容 Windows；macOS 或其它安装位置用 `--archive=` 或 `$DSH_ASAR` 指向实际 `app.asar`。它只读，只有 `extract` 会写文件。
 
 装好之后的机器可检项（不需要人眼看界面）：
 
@@ -69,7 +70,7 @@ node tools/asar.mjs check                                          # 引擎契�
 - **改完源码要重跑一次安装**：`file:` 安装是把文件复制进 `profiles/<name>/node_modules/`，不是软链，改本目录的源码不会自动生效。装完刷新页面即可，不必重启引擎。
 - 改 `$DSH_HOME/profiles/desktop/cordis.patch.yml` 前先备份；该文件同时存放用户其它设置。
 - 卸载：`dsh plugin --profile desktop remove dsh-chat-enter-newline`。
-- 版本策略：DSH 仍在 rc 阶段，插件按 `0.x` 递增；每次更新 `peerDependencies` 与 `dsh.compatibility` 前，先用 `tools/asar.mjs check` 确认新引擎仍满足上面那些契约。
++ 版本策略：DSH 仍在 alpha 阶段，插件按 `0.x` 递增；每次更新 `engines.dsh`、`peerDependencies` 与 `dsh.compatibility` 前，先用 `tools/asar.mjs check` 确认新引擎仍满足上面那些契约。
 
 ## 历史命名（避免误用）
 

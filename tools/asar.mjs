@@ -128,16 +128,16 @@ function versions() {
 
 /**
  * 逐条核对本插件依赖的引擎契约。
- * 每项声明：名字、要读的包内文件后缀、必须命中的片段（全部命中才算通过）。
+ * 每项声明：名字、要读的包内文件后缀、必须命中的片段（或候选片段；全部必需项命中才算通过）。
  */
 function check() {
   const contracts = [
-    ['输入框可编辑面 [data-composer-input]', 'dsh-client-ui-conversation/lib/client.js', ['"data-composer-input": true']],
-    ['输入框卡片 [data-composer-card]', 'dsh-client-ui-conversation/lib/client.js', ['"data-composer-card": true']],
+    ['输入框可编辑面 [data-composer-input]', 'dsh-client-ui-conversation/lib/client.js', [['"data-composer-input":true', '"data-composer-input": true']]],
+    ['输入框卡片 [data-composer-card]', 'dsh-client-ui-conversation/lib/client.js', [['"data-composer-card":true', '"data-composer-card": true']]],
     ['触发器菜单 [data-trigger-menu]', 'dsh-client-ui-input-trigger/lib/client.js', ['"data-trigger-menu"']],
-    ['Enter 的 Shift 分流（换行而非提交）', 'dsh-client-ui-conversation/lib/client.js', ['shiftKey === true) return false']],
-    ['configForms: whileServed/getSnapshot/set', 'dsh-client-ui-settings/lib/client.js', ['whileServed(namespaces', 'getSnapshot()', 'set(field, value)']],
-    ['hooks 隔舱 -> use<Name> 选择器钩子', 'dsh-client-ui-renderer/lib/client.js', ['standardHookPropName', 'observableHook(']],
+    ['Enter 的 Shift 分流（换行而非提交）', 'dsh-client-ui-conversation/lib/client.js', [['event?.shiftKey===true', 'event?.shiftKey === true']]],
+    ['configForms: whileServed/getSnapshot/set', 'dsh-client-ui-settings/lib/client.js', [['whileServed('], ['getSnapshot()'], ['set(field,value)', 'set(field, value)']]],
+    ['hooks 隔舱 -> use<Name> 选择器钩子', 'dsh-client-ui-renderer/lib/client.js', [['keyedObservableHook', 'observableHook(']]],
     ['schemastery 的 volatile()', '@deepseek-ai/schemastery/lib/index.mjs', ['volatile']],
   ]
   let failed = 0
@@ -149,10 +149,13 @@ function check() {
       continue
     }
     const text = readEntry(found)
-    const missing = needles.filter((needle) => !text.includes(needle))
+    const missing = needles.filter((choices) => {
+      const options = Array.isArray(choices) ? choices : [choices]
+      return !options.some((needle) => text.includes(needle))
+    })
     if (missing.length === 0) console.log(`✓ ${label}`)
     else {
-      console.log(`✗ ${label} -- ${suffix} 中缺少：${missing.join(' | ')}`)
+      console.log(`✗ ${label} -- ${suffix} 中缺少：${missing.map((choices) => (Array.isArray(choices) ? choices : [choices]).join(' / ')).join(' | ')}`)
       failed += 1
     }
   }

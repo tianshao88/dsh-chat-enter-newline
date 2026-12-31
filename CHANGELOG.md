@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 0.2.0 -- 2026-12-31
+
+适配 DeepSeek Harness `0.4.1-alpha.1`。
+
+- 使用 `engines.dsh` 与新版 `dsh.client.inject` 声明，修正旧兼容范围导致的安装拒绝。
+- 对齐新版输入编辑器：放行 `AltGraph`、`Ctrl/Cmd+Shift+Enter` 与 `Ctrl+Meta+Enter`，并识别输入框组合状态。
+- 更新当前 `app.asar` 契约自检与 `@deepseek-ai/schemastery` 版本。
+
 ## 0.1.0 -- 2026-10-04
 
 首个公开版本。
